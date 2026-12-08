@@ -19,13 +19,12 @@ function Ensure-Admin {
 function Get-OwnService {
     $s = Get-CimInstance Win32_Service -Filter "Name='zapret'" -ErrorAction Stop
     if ($s) {
-        $exe = Join-Path $root 'bin\winws.exe'
         if ($s.PathName -notmatch '^"([^"]+)"(?:\s|$)') {
             throw 'The zapret service has an unsupported executable path.'
         }
         $serviceExe = (Get-Item -LiteralPath $matches[1] -ErrorAction Stop).FullName
-        $expectedExe = (Get-Item -LiteralPath $exe -ErrorAction Stop).FullName
-        if (-not $serviceExe.Equals($expectedExe, [StringComparison]::OrdinalIgnoreCase)) {
+        $expected = @('bin\winws.exe','bin2\winws2.exe') | ForEach-Object { Join-Path $root $_ } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | ForEach-Object { (Get-Item -LiteralPath $_).FullName }
+        if (-not @($expected | Where-Object { $serviceExe.Equals($_, [StringComparison]::OrdinalIgnoreCase) }).Count) {
             throw 'The zapret service belongs to another folder. Update that installation instead.'
         }
     }
@@ -38,9 +37,13 @@ function Stop-OwnService {
     $s = Get-OwnService
     if ($s -and $s.State -eq 'Running') { Stop-Service $serviceName; Wait-ServiceStatus 'Stopped' }
     elseif ($s -and $s.State -ne 'Stopped') { throw 'The service is changing state. Try again later.' }
-    $ownExe = (Get-Item -LiteralPath (Join-Path $root 'bin\winws.exe')).FullName
-    $running = @(Get-CimInstance Win32_Process -Filter "Name='winws.exe'" | Where-Object { $_.ExecutablePath -and (Get-Item -LiteralPath $_.ExecutablePath -ErrorAction SilentlyContinue).FullName -eq $ownExe })
-    if ($running.Count -gt 0) { throw 'A manually started winws.exe is running. Stop it before updating.' }
+    foreach ($entry in @(@{Name='winws.exe'; Path='bin\winws.exe'}, @{Name='winws2.exe'; Path='bin2\winws2.exe'})) {
+        $ownPath = Join-Path $root $entry.Path
+        if (-not (Test-Path -LiteralPath $ownPath)) { continue }
+        $ownExe = (Get-Item -LiteralPath $ownPath).FullName
+        $running = @(Get-CimInstance Win32_Process -Filter ("Name='" + $entry.Name + "'") | Where-Object { $_.ExecutablePath -and (Get-Item -LiteralPath $_.ExecutablePath -ErrorAction SilentlyContinue).FullName -eq $ownExe })
+        if ($running.Count -gt 0) { throw ('A manually started ' + $entry.Name + ' is running. Stop it before updating.') }
+    }
 }
 function Restore-Update($journal) {
     if (-not $journal.MutationStarted) {

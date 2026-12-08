@@ -1,0 +1,21 @@
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$source = Join-Path $root 'utils\BomZAP2-auto.ps1'
+$tokens=$null; $errors=$null
+$ast=[Management.Automation.Language.Parser]::ParseFile($source,[ref]$tokens,[ref]$errors)
+if ($errors.Count) { $errors | ForEach-Object { Write-Error $_ }; exit 1 }
+$fn=$ast.FindAll({param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Get-Winws2Strategies'},$false)
+if ($fn.Count -ne 1) { throw 'Strategy generator missing.' }
+Invoke-Expression $fn[0].Extent.Text
+$strategies = @(Get-Winws2Strategies)
+if ($strategies.Count -lt 3) { throw 'Expected three strategies.' }
+$exe = Join-Path $root 'bin2\winws2.exe'
+foreach ($s in $strategies) {
+    if ($s.Args -notmatch 'list-bomzap-personal\.txt' -or $s.Args -notmatch 'discord_ip_discovery' -or $s.Args -notmatch 'quic_initial') { throw "Missing required profile: $($s.Name)" }
+    $out = Join-Path $env:TEMP ('bomzap2-' + [guid]::NewGuid().ToString('N') + '.log')
+    try {
+        $proc=Start-Process -FilePath $exe -ArgumentList ('--dry-run ' + $s.Args) -WorkingDirectory (Split-Path $exe) -PassThru -Wait -NoNewWindow -RedirectStandardOutput $out
+        if ($proc.ExitCode -ne 0) { Get-Content $out; throw "winws2 dry-run failed for $($s.Name), exit $($proc.ExitCode)" }
+    } finally { Remove-Item $out -Force -ErrorAction SilentlyContinue }
+}
+Write-Host 'All winws2 strategy dry runs passed.'
