@@ -23,3 +23,21 @@ foreach ($s in $strategies) {
     } finally { Remove-Item $out -Force -ErrorAction SilentlyContinue }
 }
 Write-Host 'All winws2 strategy dry runs passed.'
+# Exercise the real executable under the Service Control Manager on the isolated Windows runner.
+$serviceName = 'BomZapWinws2Test'
+if (Get-Service $serviceName -ErrorAction SilentlyContinue) { throw 'Test service unexpectedly exists.' }
+$created = $false
+try {
+    $binaryPath = '"' + $exe + '" ' + $strategies[0].Args
+    New-Service -Name $serviceName -BinaryPathName $binaryPath -StartupType Manual | Out-Null
+    $created = $true
+    Start-Service -Name $serviceName -ErrorAction Stop
+    (Get-Service -Name $serviceName).WaitForStatus([System.ServiceProcess.ServiceControllerStatus]::Running, [TimeSpan]::FromSeconds(20))
+    if ((Get-Service $serviceName).Status -ne 'Running') { throw 'winws2 service did not remain running.' }
+    Write-Host 'Real winws2 service started successfully.'
+} finally {
+    if ($created) {
+        Stop-Service -Name $serviceName -Force -ErrorAction SilentlyContinue
+        & sc.exe delete $serviceName | Out-Null
+    }
+}
