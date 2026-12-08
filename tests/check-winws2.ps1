@@ -7,6 +7,10 @@ if ($errors.Count) { $errors | ForEach-Object { Write-Error $_ }; exit 1 }
 $fn=$ast.FindAll({param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Get-Winws2Strategies'},$false)
 if ($fn.Count -ne 1) { throw 'Strategy generator missing.' }
 Invoke-Expression $fn[0].Extent.Text
+foreach ($name in @('list-general-user.txt','list-exclude-user.txt')) {
+    $path=Join-Path $root ('lists\' + $name)
+    if (-not (Test-Path $path)) { Set-Content -LiteralPath $path -Value 'domain.example.abc' -Encoding ASCII }
+}
 $strategies = @(Get-Winws2Strategies)
 if ($strategies.Count -lt 3) { throw 'Expected three strategies.' }
 $exe = Join-Path $root 'bin2\winws2.exe'
