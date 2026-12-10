@@ -1,3 +1,16 @@
+# BomZAP 2
+
+BomZAP — сборка на основе zapret-discord-youtube с автоматическим подбором стратегии. В версии 2 доступен `winws2`.
+
+- [Скачать последнюю стабильную версию](https://github.com/BomBilka1/BomZAP/releases/latest).
+- Для автоматического подбора и установки службы запустите `service-auto-select-winws2.bat` от имени администратора. После установки проверьте работу приложений, голосового Discord и игровой пинг вручную.
+- Инструкция по установке, проверке и возврату к прежней стратегии: [WINWS2-TEST.md](WINWS2-TEST.md).
+- Автообновление включается через `service-enable-updates.bat` в папке текущей установки. Стабильная версия не устанавливает тестовые выпуски.
+
+Далее приведена исходная документация проекта Flowseal; некоторые ссылки и описания версий относятся к оригинальному проекту.
+
+---
+
 <div align="center">
 
 # <img src="https://cdn-icons-png.flaticon.com/128/5968/5968756.png" height=28 /> <a href="https://github.com/Flowseal/">Flowseal</a><a href="https://github.com/Flowseal/zapret-discord-youtube">/zapret-discord-youtube</a> <img src="https://cdn-icons-png.flaticon.com/128/1384/1384060.png" height=28 />
