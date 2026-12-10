@@ -1,3 +1,4 @@
+param([switch]$Winws2)
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $tempRoot = Join-Path $env:TEMP ('bomzap-integration-' + [guid]::NewGuid().ToString('N'))
@@ -6,7 +7,7 @@ $oldProgramData = $env:ProgramData
 $createdService = $false
 try {
     if (Get-Service -Name 'zapret' -ErrorAction SilentlyContinue) { throw 'Test runner already has a zapret service.' }
-    foreach ($dir in @($install, (Join-Path $install 'utils'), (Join-Path $install 'lists'), (Join-Path $install 'bin'), (Join-Path $source 'utils'), (Join-Path $source 'lists'), (Join-Path $source 'bin'))) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
+    foreach ($dir in @($install, (Join-Path $install 'utils'), (Join-Path $install 'lists'), (Join-Path $install 'bin'), (Join-Path $install 'bin2'), (Join-Path $source 'bin2'), (Join-Path $source 'utils'), (Join-Path $source 'lists'), (Join-Path $source 'bin'))) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
     Copy-Item (Join-Path $repositoryRoot 'utils\BomZAP-update.ps1') (Join-Path $install 'utils\BomZAP-update.ps1')
     Copy-Item (Join-Path $repositoryRoot 'utils\BomZAP-update.ps1') (Join-Path $source 'utils\BomZAP-update.ps1')
     [IO.File]::WriteAllText((Join-Path $install '.bomzap-version'), '1.0.0')
@@ -23,10 +24,12 @@ public class BomZapTestService : ServiceBase {
     public static void Main() { Run(new BomZapTestService()); }
 }
 '@
-    $oldExe = Join-Path $install 'bin\winws.exe'
-    $newExe = Join-Path $source 'bin\winws.exe'
+    $exeRelative = if ($Winws2) { 'bin2\winws2.exe' } else { 'bin\winws.exe' }
+    $oldExe = Join-Path $install $exeRelative
+    $newExe = Join-Path $source $exeRelative
     Add-Type -TypeDefinition ($serviceSource.Replace('BomZapTestService','BomZapTestOld')) -ReferencedAssemblies 'System.ServiceProcess.dll' -OutputAssembly $oldExe -OutputType ConsoleApplication
     Add-Type -TypeDefinition ($serviceSource.Replace('BomZapTestService','BomZapTestNew')) -ReferencedAssemblies 'System.ServiceProcess.dll' -OutputAssembly $newExe -OutputType ConsoleApplication
+    if ($Winws2) { Copy-Item $newExe (Join-Path $source 'bin\winws.exe') }
     New-Service -Name 'zapret' -BinaryPathName ('"' + $oldExe + '"') -StartupType Manual | Out-Null
     $createdService = $true
     Start-Service 'zapret'

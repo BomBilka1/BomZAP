@@ -36,6 +36,9 @@ jobs:
       - name: Simulate update and preserve settings
         shell: powershell
         run: ./tests/integration-update.ps1
+      - name: Simulate update with winws2 service
+        shell: powershell
+        run: ./tests/integration-update.ps1 -Winws2
       - name: Check Google DoH configuration and restore
         shell: powershell
         run: ./tests/check-google-doh.ps1
