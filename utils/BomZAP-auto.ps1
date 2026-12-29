@@ -107,6 +107,8 @@ function Read-Strategy($file) {
         [void]$parts.Add($line.TrimEnd(' ', '^'))
     }
     $args = $parts -join ' '
+    # BAT syntax escapes ! as ^!; Start-Process bypasses cmd.exe.
+    $args = $args.Replace('--dpi-desync-fake-tls=^!', '--dpi-desync-fake-tls=!')
     $vars = @{
         'BIN'=(Join-Path $root 'bin') + '\';
         'LISTS'=(Join-Path $root 'lists') + '\';
