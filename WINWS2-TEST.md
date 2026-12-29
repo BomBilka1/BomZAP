@@ -5,7 +5,7 @@
 1. Распакуйте архив в отдельную постоянную папку, например `C:\BomZAP2` (не в «Загрузки» и не внутрь старой папки). Не удаляйте старый BomZAP и не переносите папку после установки службы.
 2. Скопируйте свои пользовательские списки из прежнего BomZAP, в частности `lists\list-bomzap-personal.txt` и ваши `*-user.txt`, если вы их изменяли. Не переносите файлы конфигурации службы.
 3. Запустите `service-auto-select-winws2.bat` от имени администратора. Закройте ранее запущенные вручную окна winws/winws2. Режимы Game Filter и IPSet Filter должны быть отключены/None.
-4. Будут проверены сайты Discord, YouTube и Riot. Если вариант прошёл все три проверки, он устанавливается как служба zapret. При ошибке программа попытается восстановить прежнее состояние службы.
+4. Выберите нужные пункты в меню: Discord, YouTube, Valorant (сайт Riot) и/или Telegram (сайт). Например, `1,3`. Программа проверит только выбранные сайты и установит подходящую стратегию как службу zapret. При ошибке программа попытается восстановить прежнее состояние службы.
 5. Вручную проверьте вход в Valorant, игровой пинг, потери пакетов и голос Discord: проверка сайтов их не измеряет.
 
 Чтобы вернуться к старому варианту после успешной установки, запустите в старой папке `service-auto-select.bat` от имени администратора и дождитесь установки; старый подбор может выбрать другую стратегию. Не удаляйте старую папку заранее. Если сеть не работает, пришлите полный вывод проверки.
@@ -14,4 +14,4 @@
 
 ## Происхождение компонентов
 
-winws2.exe, cygwin1.dll и Lua: [zapret2 v1.0.8](https://github.com/bol-van/zapret2/releases/tag/v1.0.8), официальный архив SHA-256 `f2b84934a72536ec0ab4fdf71881a7d596ba67aef3f241dc8c9bc6260e534dd2`. Фильтры WinDivert взяты из [zapret-win-bundle](https://github.com/bol-van/zapret-win-bundle/tree/caf11b2d799325453e7eb9faa7217f771a268bfb). WinDivert использован из прежней сборки BomZAP.
+winws2.exe, cygwin1.dll и Lua: [zapret2 v1.0.9](https://github.com/bol-van/zapret2/releases/tag/v1.0.9), официальный архив SHA-256 `e0c9bcc6044e285717bab15a2d32f9cb2ea1c266f51bcea03277d6509e47789f`. Фильтры WinDivert взяты из [zapret-win-bundle](https://github.com/bol-van/zapret-win-bundle/tree/caf11b2d799325453e7eb9faa7217f771a268bfb). Движок winws обновлён до [zapret v72.13](https://github.com/bol-van/zapret/releases/tag/v72.13); WinDivert и cygwin1.dll для winws2 взяты из официального релиза zapret2.

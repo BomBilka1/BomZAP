@@ -3,11 +3,8 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $bin = Join-Path $root 'bin2\winws2.exe'
 $serviceName = 'zapret'
-$targets = @(
-    @{ Name='Discord'; Url='https://discord.com/' },
-    @{ Name='YouTube'; Url='https://www.youtube.com/' },
-    @{ Name='Riot'; Url='https://www.riotgames.com/' }
-)
+. (Join-Path $PSScriptRoot 'BomZAP-targets.ps1')
+$targets = @()
 $oldService = $null
 $oldRunning = $false
 $serviceTouched = $false
@@ -109,7 +106,9 @@ function Get-Winws2Strategies {
         ('--wf-raw-part=@"' + (Join-Path $filters 'windivert_part.stun.txt') + '"'),
         ('--wf-raw-part=@"' + (Join-Path $filters 'windivert_part.quic_initial_ietf.txt') + '"')
     ) -join ' '
-    $hosts = @('list-bomzap-personal.txt','list-general.txt','list-general-user.txt','list-google.txt') | ForEach-Object { '--hostlist="' + (Join-Path $lists $_) + '"' }
+    $hostFiles = @('list-bomzap-personal.txt','list-general.txt','list-general-user.txt','list-google.txt')
+    if (@($targets | Where-Object { $_.Name -eq 'Telegram website' }).Count -gt 0) { $hostFiles += 'list-bomzap-telegram.txt' }
+    $hosts = $hostFiles | ForEach-Object { '--hostlist="' + (Join-Path $lists $_) + '"' }
     $excluded = @('list-exclude.txt','list-exclude-user.txt') | ForEach-Object { '--hostlist-exclude="' + (Join-Path $lists $_) + '"' }
     $hostArgs = ($hosts + $excluded) -join ' '
     $udp = '--new --filter-udp=443 --filter-l7=quic ' + $hostArgs + ' --payload=quic_initial --lua-desync=fake:blob=quic_google:repeats=6'
@@ -138,6 +137,8 @@ function Test-Target($url) {
 }
 try {
     Require-Admin
+    $targets = @(Select-BomZapTargets)
+    if ($targets.Count -eq 0) { throw 'No services selected.' }
     if (-not (Test-Path -LiteralPath $bin)) { throw 'winws2.exe not found. Extract the complete archive first.' }
     if (-not (Get-Command curl.exe -ErrorAction SilentlyContinue)) { throw 'curl.exe not found.' }
     $gameFlag = Join-Path $root 'utils\game_filter.enabled'
@@ -160,7 +161,8 @@ try {
     }
     $strategies = @(Get-Winws2Strategies)
     if ($strategies.Count -eq 0) { throw 'No winws2 strategies found.' }
-    Write-Host 'Testing Discord, YouTube and Riot website; game ping and Discord voice are not tested.'
+    Write-Host ('Testing selected sites: ' + (($targets | ForEach-Object Name) -join ', '))
+    Write-Host 'Game login and ping, Discord voice and the Telegram application require manual checks.'
     Write-Host 'Existing zapret service will be temporarily stopped and restored on failure.'
     $oldService = Get-ServiceInfo
     if ($oldService) {
@@ -196,7 +198,7 @@ try {
         } catch { Write-Host "  Failed: $($_.Exception.Message)" -ForegroundColor Yellow }
         finally { Stop-TestProcess }
     }
-    if ($results.Count -eq 0) { throw 'No strategy passed all three website checks. Previous service will be restored.' }
+    if ($results.Count -eq 0) { throw 'No strategy passed all selected website checks. Previous service will be restored.' }
     $best = $results | Sort-Object WebSeconds, Name | Select-Object -First 1
     Write-Host ("Selected {0}: web response total {1:N2} seconds" -f $best.Name, $best.WebSeconds)
     $binaryPath = '"' + $bin + '" ' + $best.Args

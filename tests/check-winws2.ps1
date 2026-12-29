@@ -11,7 +11,9 @@ foreach ($name in @('list-general-user.txt','list-exclude-user.txt')) {
     $path=Join-Path $root ('lists\' + $name)
     if (-not (Test-Path $path)) { Set-Content -LiteralPath $path -Value 'domain.example.abc' -Encoding ASCII }
 }
+$targets = @([PSCustomObject]@{Name='Telegram website'})
 $strategies = @(Get-Winws2Strategies)
+if ($strategies[0].Args -notmatch 'list-bomzap-telegram\.txt') { throw 'Missing Telegram profile.' }
 if ($strategies.Count -lt 3) { throw 'Expected three strategies.' }
 $exe = Join-Path $root 'bin2\winws2.exe'
 foreach ($s in $strategies) {

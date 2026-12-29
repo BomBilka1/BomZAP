@@ -3,11 +3,8 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $bin = Join-Path $root 'bin\winws.exe'
 $serviceName = 'zapret'
-$targets = @(
-    @{ Name='Discord'; Url='https://discord.com/' },
-    @{ Name='YouTube'; Url='https://www.youtube.com/' },
-    @{ Name='Riot'; Url='https://www.riotgames.com/' }
-)
+. (Join-Path $PSScriptRoot 'BomZAP-targets.ps1')
+$targets = @()
 $oldService = $null
 $oldRunning = $false
 $serviceTouched = $false
@@ -124,11 +121,12 @@ function Read-Strategy($file) {
     if ($args -notmatch '^--wf-tcp=' -or $args -notmatch '--wf-udp=') { throw 'Unexpected strategy format' }
     return $args
 }
-function Add-PersonalProfile($strategyArgs, $personalRule) {
-    if ($strategyArgs -match 'list-bomzap-personal\.txt') { return $strategyArgs }
+function Add-PersonalProfile($strategyArgs, $personalRule, $extraRule = '') {
+    $rules = if ($strategyArgs -match 'list-bomzap-personal\.txt') { $extraRule } else { ($personalRule + ' ' + $extraRule).Trim() }
+    if (-not $rules) { return $strategyArgs }
     $offset = $strategyArgs.IndexOf(' --filter-')
     if ($offset -lt 0) { throw 'Could not find strategy profiles.' }
-    return $strategyArgs.Substring(0, $offset) + ' ' + $personalRule + $strategyArgs.Substring($offset)
+    return $strategyArgs.Substring(0, $offset) + ' ' + $rules + $strategyArgs.Substring($offset)
 }
 function Test-Target($url) {
     try {
@@ -143,6 +141,8 @@ function Test-Target($url) {
 }
 try {
     Require-Admin
+    $targets = @(Select-BomZapTargets)
+    if ($targets.Count -eq 0) { throw 'No services selected.' }
     if (-not (Test-Path -LiteralPath $bin)) { throw 'winws.exe not found. Extract the complete archive first.' }
     if (-not (Get-Command curl.exe -ErrorAction SilentlyContinue)) { throw 'curl.exe not found.' }
     $gameFlag = Join-Path $root 'utils\game_filter.enabled'
@@ -171,7 +171,12 @@ try {
         throw 'The personal Riot profile was not found; cannot safely retain it.'
     }
     $personalRule = $matches[1]
-    Write-Host 'Testing Discord, YouTube and Riot website; game ping and Discord voice are not tested.'
+    $telegramRule = ''
+    if (@($targets | Where-Object { $_.Name -eq 'Telegram website' }).Count -gt 0) {
+        $telegramRule = $personalRule.Replace('list-bomzap-personal.txt','list-bomzap-telegram.txt')
+    }
+    Write-Host ('Testing selected sites: ' + (($targets | ForEach-Object Name) -join ', '))
+    Write-Host 'Game login and ping, Discord voice and the Telegram application require manual checks.'
     Write-Host 'Existing zapret service will be temporarily stopped and restored on failure.'
     $oldService = Get-ServiceInfo
     if ($oldService) {
@@ -190,7 +195,7 @@ try {
     foreach ($file in $files) {
         Write-Host "Testing $($file.Name)..."
         try {
-            $args = Add-PersonalProfile (Read-Strategy $file) $personalRule
+            $args = Add-PersonalProfile (Read-Strategy $file) $personalRule $telegramRule
             if ($args -notmatch '--filter-l7=discord,stun') {
                 Write-Host '  Skipped: Discord voice rule is missing.'
                 continue
@@ -211,7 +216,7 @@ try {
         } catch { Write-Host "  Failed: $($_.Exception.Message)" -ForegroundColor Yellow }
         finally { Stop-TestProcess }
     }
-    if ($results.Count -eq 0) { throw 'No strategy passed all three website checks. Previous service will be restored.' }
+    if ($results.Count -eq 0) { throw 'No strategy passed all selected website checks. Previous service will be restored.' }
     $best = $results | Sort-Object WebSeconds, Name | Select-Object -First 1
     Write-Host ("Selected {0}: web response total {1:N2} seconds" -f $best.Name, $best.WebSeconds)
     $binaryPath = '"' + $bin + '" ' + $best.Args

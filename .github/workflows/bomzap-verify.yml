@@ -3,6 +3,10 @@ on:
   push:
     paths:
       - 'utils/BomZAP-auto.ps1'
+      - 'utils/BomZAP-targets.ps1'
+      - 'tests/check-targets.ps1'
+      - 'bin/winws.exe'
+      - 'lists/list-bomzap-telegram.txt'
       - 'utils/BomZAP2-auto.ps1'
       - 'bin2/**'
       - 'tests/check-winws2.ps1'
@@ -27,6 +31,9 @@ jobs:
       - name: Check Windows PowerShell syntax and strategy conversion
         shell: powershell
         run: ./tests/check-auto.ps1
+      - name: Check selection of services
+        shell: powershell
+        run: ./tests/check-targets.ps1
       - name: Validate winws2 strategies
         shell: powershell
         run: ./tests/check-winws2.ps1
