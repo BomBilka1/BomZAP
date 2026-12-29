@@ -13,6 +13,7 @@ on:
       - 'service-auto-select-winws2.bat'
       - 'utils/BomZAP-update.ps1'
       - 'tests/check-update.ps1'
+      - 'tests/check-service-path.ps1'
       - 'tests/integration-update.ps1'
       - 'tests/check-auto.ps1'
       - 'tests/check-auto-service.ps1'
@@ -40,12 +41,18 @@ jobs:
       - name: Check updater syntax, protected files and rollback
         shell: powershell
         run: ./tests/check-update.ps1
+      - name: Check executable service paths
+        shell: powershell
+        run: ./tests/check-service-path.ps1
       - name: Simulate update and preserve settings
         shell: powershell
         run: ./tests/integration-update.ps1
       - name: Simulate update with winws2 service
         shell: powershell
         run: ./tests/integration-update.ps1 -Winws2
+      - name: Simulate update with unquoted winws2 path
+        shell: powershell
+        run: ./tests/integration-update.ps1 -Winws2 -Unquoted
       - name: Check Google DoH configuration and restore
         shell: powershell
         run: ./tests/check-google-doh.ps1

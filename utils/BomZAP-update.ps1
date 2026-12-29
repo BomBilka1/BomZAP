@@ -16,13 +16,24 @@ function Ensure-Admin {
         throw 'Administrator rights are required.'
     }
 }
+function Get-OwnServiceImagePath {
+    $key = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey("SYSTEM\CurrentControlSet\Services\$serviceName", $false)
+    if (-not $key) { throw 'The zapret service registry key is missing.' }
+    try {
+        $value = $key.GetValue('ImagePath', $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+        if (-not $value -or $value -isnot [string]) { throw 'The zapret service executable path is missing or invalid.' }
+        return [Environment]::ExpandEnvironmentVariables($value)
+    } finally { $key.Dispose() }
+}
 function Get-OwnService {
     $s = Get-CimInstance Win32_Service -Filter "Name='zapret'" -ErrorAction Stop
     if ($s) {
-        if ($s.PathName -notmatch '^"([^"]+)"(?:\s|$)') {
-            throw 'The zapret service has an unsupported executable path.'
-        }
-        $serviceExe = (Get-Item -LiteralPath $matches[1] -ErrorAction Stop).FullName
+        # Read the complete ImagePath from the registry; WMI PathName may be incomplete.
+        $image = Get-OwnServiceImagePath
+        if ($image -match '^\s*"([^"]+)"(?:\s|$)') { $servicePath = $matches[1] }
+        elseif ($image -match '^\s*([^\s"]+\.exe)(?:\s|$)') { $servicePath = $matches[1] }
+        else { throw 'The zapret service has an unsupported executable path. Run sc.exe qc zapret to inspect it.' }
+        $serviceExe = (Get-Item -LiteralPath $servicePath -ErrorAction Stop).FullName
         $expected = @('bin\winws.exe','bin2\winws2.exe') | ForEach-Object { Join-Path $root $_ } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | ForEach-Object { (Get-Item -LiteralPath $_).FullName }
         if (-not @($expected | Where-Object { $serviceExe.Equals($_, [StringComparison]::OrdinalIgnoreCase) }).Count) {
             throw 'The zapret service belongs to another folder. Update that installation instead.'
@@ -85,6 +96,7 @@ try {
         Write-Host 'Previous interrupted update restored.'
     }
     if ($Register) {
+        [void](Get-OwnService) # Do not register an updater for a different installation.
         $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
         $script = Join-Path $root 'utils\BomZAP-update.ps1'
         $action = New-ScheduledTaskAction -Execute $ps -Argument ('-NoProfile -ExecutionPolicy Bypass -File "' + $script + '" -Silent')

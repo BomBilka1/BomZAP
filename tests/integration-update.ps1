@@ -1,4 +1,4 @@
-param([switch]$Winws2)
+param([switch]$Winws2, [switch]$Unquoted)
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $tempRoot = Join-Path $env:TEMP ('bomzap-integration-' + [guid]::NewGuid().ToString('N'))
@@ -30,7 +30,9 @@ public class BomZapTestService : ServiceBase {
     Add-Type -TypeDefinition ($serviceSource.Replace('BomZapTestService','BomZapTestOld')) -ReferencedAssemblies 'System.ServiceProcess.dll' -OutputAssembly $oldExe -OutputType ConsoleApplication
     Add-Type -TypeDefinition ($serviceSource.Replace('BomZapTestService','BomZapTestNew')) -ReferencedAssemblies 'System.ServiceProcess.dll' -OutputAssembly $newExe -OutputType ConsoleApplication
     if ($Winws2) { Copy-Item $newExe (Join-Path $source 'bin\winws.exe') }
-    New-Service -Name 'zapret' -BinaryPathName ('"' + $oldExe + '"') -StartupType Manual | Out-Null
+    if ($Unquoted -and $oldExe -match '\s') { throw 'Unquoted service path test requires a path without spaces.' }
+    $testBinaryPath = if ($Unquoted) { $oldExe } else { '"' + $oldExe + '"' }
+    New-Service -Name 'zapret' -BinaryPathName $testBinaryPath -StartupType Manual | Out-Null
     $createdService = $true
     Start-Service 'zapret'
     (Get-Service 'zapret').WaitForStatus('Running',[TimeSpan]::FromSeconds(20))
