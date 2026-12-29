@@ -198,7 +198,7 @@ try {
         Write-Host "Testing $($file.Name)..."
         try {
             $args = Add-PersonalProfile (Read-Strategy $file) $personalRule $telegramRule
-            if ($args -notmatch '--filter-l7=discord,stun') {
+            if (@($targets | Where-Object { $_.Name -eq 'Discord' }).Count -gt 0 -and $args -notmatch '--filter-l7=discord,stun') {
                 Write-Host '  Skipped: Discord voice rule is missing.'
                 continue
             }
