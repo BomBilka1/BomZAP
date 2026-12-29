@@ -14,4 +14,15 @@ foreach ($bad in @('', '5', '1,5', '1,2;foo', '0')) {
     try { [void]@(Convert-BomZapSelection $bad) } catch { $rejected=$true }
     if (-not $rejected) { throw "Invalid selection accepted: $bad" }
 }
-Write-Host 'Target selection validation passed.'
+$script:probed = @()
+function Test-Target($url) {
+    $script:probed += $url
+    if ($url -like '*youtube*') { return $null }
+    return 0.3
+}
+$one = Test-BomZapSelectedSites @(Convert-BomZapSelection '1')
+if (-not $one.AllPassed -or $script:probed.Count -ne 1 -or $script:probed[0] -notlike '*discord*') { throw 'Single selection checked the wrong sites.' }
+$script:probed = @()
+$two = Test-BomZapSelectedSites @(Convert-BomZapSelection '1,2')
+if ($two.AllPassed -or $script:probed.Count -ne 2) { throw 'Failure of a selected site was ignored.' }
+Write-Host 'Target selection and selected-site scoring passed.'

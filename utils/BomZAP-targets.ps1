@@ -30,3 +30,14 @@ function Select-BomZapTargets {
         }
     }
 }
+
+function Test-BomZapSelectedSites($SelectedTargets) {
+    $times = @()
+    foreach ($target in $SelectedTargets) {
+        $time = Test-Target $target.Url
+        if ($null -eq $time) { Write-Host "  $($target.Name): unavailable"; continue }
+        Write-Host ("  {0}: {1:N2} s" -f $target.Name, $time)
+        $times += $time
+    }
+    return [PSCustomObject]@{ AllPassed=($times.Count -eq $SelectedTargets.Count); WebSeconds=($times | Measure-Object -Sum).Sum }
+}

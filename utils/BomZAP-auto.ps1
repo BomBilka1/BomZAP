@@ -205,15 +205,9 @@ try {
             $testProcess = Start-Process -FilePath $bin -ArgumentList $args -WorkingDirectory (Split-Path $bin) -WindowStyle Minimized -PassThru
             Start-Sleep -Seconds 2
             if ($testProcess.HasExited) { Write-Host '  winws exited'; continue }
-            $times = @()
-            foreach ($target in $targets) {
-                $time = Test-Target $target.Url
-                if ($null -eq $time) { Write-Host "  $($target.Name): unavailable"; continue }
-                Write-Host ("  {0}: {1:N2} s" -f $target.Name, $time)
-                $times += $time
-            }
-            if ($times.Count -eq $targets.Count -and -not $testProcess.HasExited) {
-                $results += [PSCustomObject]@{ Name=$file.Name; Args=$args; WebSeconds=($times | Measure-Object -Sum).Sum }
+            $siteResult = Test-BomZapSelectedSites $targets
+            if ($siteResult.AllPassed -and -not $testProcess.HasExited) {
+                $results += [PSCustomObject]@{ Name=$file.Name; Args=$args; WebSeconds=$siteResult.WebSeconds }
             }
         } catch { Write-Host "  Failed: $($_.Exception.Message)" -ForegroundColor Yellow }
         finally { Stop-TestProcess }
